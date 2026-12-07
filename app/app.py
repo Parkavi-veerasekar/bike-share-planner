@@ -3,11 +3,13 @@ import os
 import sys
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 # Allow importing from src/
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from src.explainer import DemandExplainer
+from src.live_weather import fetch_live_dc_tomorrow
 
 st.set_page_config(
     page_title="Bike-Share Demand Planner",
@@ -25,6 +27,11 @@ def load_resources():
         tuning = json.load(f)
     explainer = DemandExplainer()
     return test_df, comparison, tuning, explainer
+
+
+@st.cache_data(ttl=1800)
+def load_live_dc_forecast():
+    return fetch_live_dc_tomorrow()
 
 
 test_df, comparison, tuning, explainer = load_resources()
@@ -45,12 +52,6 @@ model_choice = st.sidebar.radio(
     index=0,
 )
 
-st.sidebar.markdown("---")
-st.sidebar.caption(
-    "**Tip for Demo:** Try `2012-12-25` (Christmas Holiday) or `2012-12-26` "
-    "(Bad Weather) to see the Low Confidence warning in action."
-)
-
 # --- Filter Data for Selected Day ---
 day_df = test_df[test_df["dteday"] == selected_date].sort_values("hr").copy()
 pred_col = "pred_lgbm" if model_choice == "Tuned LightGBM" else "pred_baseline"
@@ -64,10 +65,11 @@ st.caption(
 )
 
 # --- Tabs ---
-tab1, tab2, tab3 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs([
     "📊 Daily Planner & Explanations",
     "🏆 Model Comparison & Tuning",
     "🧪 Explanation Validation (What-If)",
+    "🌍 Live Tomorrow Forecast (D.C.)",
 ])
 
 # ==============================================================================
@@ -207,3 +209,102 @@ with tab3:
         height=380,
     )
     st.plotly_chart(fig_val, use_container_width=True)
+
+# ==============================================================================
+# TAB 4: LIVE TOMORROW FORECAST (WASHINGTON, D.C.)
+# ==============================================================================
+with tab4:
+    header_l, header_r = st.columns([3, 1])
+    with header_l:
+        st.subheader("🌍 Live Tomorrow Forecast — Washington, D.C.")
+        st.caption(
+            "Pulls tomorrow's real-time hourly weather forecast from Open-Meteo for Washington, D.C. "
+            "(the city behind the UCI dataset) and runs Tuned LightGBM + TreeSHAP live."
+        )
+    with header_r:
+        if st.button("🔄 Refresh Live Weather", use_container_width=True):
+            load_live_dc_forecast.clear()
+
+    try:
+        live_df = load_live_dc_forecast()
+        live_date = live_df["dteday"].iloc[0]
+        live_weekday = pd.to_datetime(live_date).strftime("%A")
+        live_exp = explainer.explain_day(live_df, model_choice="Tuned LightGBM")
+        live_conf = live_exp["confidence"]
+
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Forecast Date (D.C.)", f"{live_date}", live_weekday)
+        k2.metric("Predicted Total", f"{live_exp['total_pred']:,.0f} bikes")
+        k3.metric(
+            "Live Temp Range",
+            f"{live_df['fcst_temp_c'].min():.1f}°C – {live_df['fcst_temp_c'].max():.1f}°C",
+        )
+        k4.metric("Peak Hour Demand", f"{live_df['pred_lgbm'].max():,.0f} bikes/hr")
+
+        if live_conf["level"] == "High":
+            st.success(f"**Forecast Confidence: HIGH** — {live_conf['summary']}")
+        elif live_conf["level"] == "Medium":
+            st.warning(f"**Forecast Confidence: MEDIUM** — {live_conf['summary']}")
+        else:
+            st.error(f"**Forecast Confidence: LOW** — {live_conf['summary']}")
+
+        fig_live = make_subplots(specs=[[{"secondary_y": True}]])
+        fig_live.add_trace(
+            go.Bar(
+                x=live_df["hr"],
+                y=live_df["pred_lgbm"],
+                name="Predicted Rentals",
+                marker_color="#ff7f0e",
+                opacity=0.85,
+            ),
+            secondary_y=False,
+        )
+        fig_live.add_trace(
+            go.Scatter(
+                x=live_df["hr"],
+                y=live_df["fcst_temp_c"],
+                mode="lines+markers",
+                name="Forecasted Temp (°C)",
+                line=dict(color="#1f77b4", width=3),
+            ),
+            secondary_y=True,
+        )
+        fig_live.update_layout(
+            title=f"Live Tomorrow Hourly Forecast vs. Weather — {live_date} ({live_weekday})",
+            xaxis_title="Hour of Day (0–23, D.C. Local Time)",
+            xaxis=dict(tickmode="linear", dtick=1),
+            hovermode="x unified",
+            height=400,
+        )
+        fig_live.update_yaxes(title_text="Predicted Bike Rentals", secondary_y=False)
+        fig_live.update_yaxes(title_text="Temperature (°C)", secondary_y=True)
+        st.plotly_chart(fig_live, use_container_width=True)
+
+        l_col, r_col = st.columns([1, 1.3])
+        with l_col:
+            st.subheader("🔥 Tomorrow's Top 3 Peak Hours")
+            live_peaks = pd.DataFrame([
+                {"Peak Hour": p["hour"], "Expected Rentals": p["expected_rentals"]}
+                for p in live_exp["peak_explanations"]
+            ])
+            st.table(live_peaks)
+
+            st.subheader("🚚 Tomorrow's Rebalancing Plan")
+            st.info(live_exp["recommendation"])
+
+        with r_col:
+            st.subheader("💬 Plain-Language Explanation for Tomorrow")
+            st.markdown("**Day-Level Overview**")
+            st.write(live_exp["day_explanation"])
+
+            st.markdown("**Why Tomorrow's Top 3 Peak Hours Are Busy**")
+            for p in live_exp["peak_explanations"]:
+                st.markdown(f"- **{p['hour']} (~{p['expected_rentals']} bikes):** {p['reason']}")
+
+        st.caption(
+            "Note: Hourly weather is fetched live from Open-Meteo for Washington, D.C. "
+            "Because live 2026 station rental feeds are not connected, recent-ridership lag inputs "
+            "are anchored to comparable seasonal and day-type averages from the UCI dataset."
+        )
+    except Exception as e:
+        st.error(f"Could not fetch live weather data right now: {e}")
