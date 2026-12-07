@@ -1,9 +1,10 @@
+streamlit
 pandas
 numpy
 scikit-learn
 lightgbm
 statsmodels
 shap
-streamlit
 plotly
 joblib
+pyarrow
