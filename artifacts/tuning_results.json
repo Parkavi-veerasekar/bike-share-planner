@@ -1,0 +1,47 @@
+[
+  {
+    "experiment": "Default (depth=6, lr=0.05, full history)",
+    "max_depth": 6,
+    "learning_rate": 0.05,
+    "window_days": "All",
+    "val_mae": 56.62,
+    "val_rmse": 80.9,
+    "runtime_sec": 0.54
+  },
+  {
+    "experiment": "Shallower Trees (depth=4, lr=0.05, full)",
+    "max_depth": 4,
+    "learning_rate": 0.05,
+    "window_days": "All",
+    "val_mae": 61.87,
+    "val_rmse": 85.85,
+    "runtime_sec": 0.15
+  },
+  {
+    "experiment": "Deeper Trees (depth=10, lr=0.05, full)",
+    "max_depth": 10,
+    "learning_rate": 0.05,
+    "window_days": "All",
+    "val_mae": 52.37,
+    "val_rmse": 78.69,
+    "runtime_sec": 0.28
+  },
+  {
+    "experiment": "Faster Learning (depth=6, lr=0.10, full)",
+    "max_depth": 6,
+    "learning_rate": 0.1,
+    "window_days": "All",
+    "val_mae": 55.53,
+    "val_rmse": 79.77,
+    "runtime_sec": 0.28
+  },
+  {
+    "experiment": "Recent Window (depth=6, lr=0.05, last 180d)",
+    "max_depth": 6,
+    "learning_rate": 0.05,
+    "window_days": 180,
+    "val_mae": 89.67,
+    "val_rmse": 119.59,
+    "runtime_sec": 0.2
+  }
+]

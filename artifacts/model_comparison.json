@@ -1,0 +1,26 @@
+[
+  {
+    "model": "Baseline (Same Hour Last Week)",
+    "type": "Simple Baseline",
+    "mae": 68.42,
+    "rmse": 119.07,
+    "runtime_sec": 0.0,
+    "selected": false
+  },
+  {
+    "model": "Holt-Winters (ETS, 24h Seasonal)",
+    "type": "Classical Time-Series",
+    "mae": 74.84,
+    "rmse": 115.44,
+    "runtime_sec": 22.15,
+    "selected": false
+  },
+  {
+    "model": "Tuned LightGBM",
+    "type": "Feature-Based ML",
+    "mae": 35.1,
+    "rmse": 54.62,
+    "runtime_sec": 50.24,
+    "selected": true
+  }
+]
