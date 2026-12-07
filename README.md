@@ -2,6 +2,7 @@
 
 An operations-focused forecasting and explainability web application built on the **UCI Bike Sharing hourly dataset**. It predicts hourly bike rentals 24 hours ahead, recommends actionable station-rebalancing windows, explains every forecast in plain English using model-faithful TreeSHAP attributions, flags low-confidence days honestly, and includes a live Washington, D.C. tomorrow weather forecast extension.
 
+- **Live Deployed App:** [Open Streamlit App](https://bike-share-planner-ynhq3q8jbqqf786yv6dv6c.streamlit.app/)
 - **Demo Video (4:43):** [Watch on YouTube](https://youtu.be/cqy7Ubzu57w)
 - **Explainability Write-Up:** See [`EXPLAINABILITY_WRITEUP.md`](EXPLAINABILITY_WRITEUP.md)
 
@@ -53,3 +54,30 @@ bike-share-planner/
 ├── EXPLAINABILITY_WRITEUP.md      # 1-page explainability method, limitations & validation
 ├── requirements.txt
 └── README.md
+```
+
+---
+
+## How to Run Locally
+
+### 1. Clone and set up the virtual environment
+```powershell
+git clone [https://github.com/Parkavi-veerasekar/bike-share-planner.git](https://github.com/Parkavi-veerasekar/bike-share-planner.git)
+cd bike-share-planner
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+### 2. Run the pipeline and model training *(optional — precomputed artifacts are included)*
+```powershell
+python src\data_pipeline.py
+python src\train_and_evaluate.py
+```
+
+### 3. Launch the Streamlit app
+```powershell
+streamlit run app\app.py
+```
+
+Open `http://localhost:8501` in your browser.
